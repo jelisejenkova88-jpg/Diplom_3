@@ -31,7 +31,8 @@ class BasePage:
     @allure.step("Получение текущего URL")
     def get_current_url(self):
         return self.driver.current_url
-
+    
+    @allure.step("Ожидание исчезновения элемента")
     def _wait_for_invisibility_of_element_located(self, locator, timeout=15):
         return WebDriverWait(self.driver, timeout).until(EC.invisibility_of_element_located(locator))
 
@@ -40,3 +41,8 @@ class BasePage:
         element = self._wait_for_element(locator, timeout)
         self.driver.execute_script("arguments[0].scrollIntoView();", element)
 
+    @allure.step("Ввод данных в элемент с локатором {locator}")
+    def send_keys_to_element(self, locator, keys, timeout = 10):
+        element = self._wait_for_element(locator, timeout)
+        element.clear()
+        element.send_keys(keys)
