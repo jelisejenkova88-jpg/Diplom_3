@@ -3,7 +3,6 @@ from selenium.webdriver.support.wait import WebDriverWait
 from pages.base_page import BasePage
 from locators.constructor_locators import ConstructorLocators
 from locators.login_locators import LoginLocators
-from selenium.webdriver.common.by import By
 
 
 class ConstructorPage(BasePage):
@@ -30,38 +29,18 @@ class ConstructorPage(BasePage):
 
     @allure.step("Перетаскивание ингредиента в зону заказа с помощью JS")
     def drag_ingredient_via_js(self, ingredient_element, order_zone):
-        script = """
-        (function(source, target) {
-            var dragStartEvent = new MouseEvent('dragstart', {
-                'view': window, 'bubbles': true, 'cancelable': true
-            });
-            source.dispatchEvent(dragStartEvent);
-
-            var dropEvent = new DragEvent('drop', {
-                'view': window, 'bubbles': true, 'cancelable': true
-                // 'dataTransfer' здесь НЕ передаём — Firefox требует DataTransfer, а у нас его нет
-            });
-            target.dispatchEvent(dropEvent);
-
-            var dragEndEvent = new MouseEvent('dragend', {
-                'view': window, 'bubbles': true, 'cancelable': false
-            });
-            source.dispatchEvent(dragEndEvent);
-        })(arguments[0], arguments[1]);
-        """
-        self.driver.execute_script(script, ingredient_element, order_zone)
+        self.drag_via_js(ingredient_element, order_zone)    
 
     @allure.step("Скролл до зоны заказа")
     def get_order_zone(self):
-        order_zone = self._wait_for_element_to_be_clickable(ConstructorLocators.ORDER_ZONE)
-        self.driver.execute_script("arguments[0].scrollIntoView(true);", order_zone)
-        return order_zone
+        self.scroll_to_element(ConstructorLocators.ORDER_ZONE)
+        return self._wait_for_element_to_be_clickable(ConstructorLocators.ORDER_ZONE)
 
     @allure.step("Ожидание увеличения счётчика ингредиентов")
     def wait_for_counter_increase(self, locator, old_count, timeout=15):
         def condition(_):
             return self.get_ingredient_counter_value(locator) > old_count
-        WebDriverWait(self.driver, timeout, poll_frequency=0.5).until(condition)
+        self.wait_until(condition, timeout=timeout)
         return self.get_ingredient_counter_value(locator)
 
     @allure.step("Добавление ингредиента/булки в заказ")
@@ -73,7 +52,7 @@ class ConstructorPage(BasePage):
     @allure.step("Получение текущего значения счётчика ингредиентов")
     def get_ingredient_counter_value(self, locator):
         card = self._wait_for_element_to_be_clickable(locator)
-        counter_p = card.find_element(By.TAG_NAME, "p")
+        counter_p = self.find_by_tag(card, "p")
         return int(counter_p.text.strip())
     
     @allure.step("Добавление ингредиентов и оформление заказа")
@@ -89,18 +68,22 @@ class ConstructorPage(BasePage):
 
     @allure.step("Ожидание появления реального номера заказа")
     def wait_until_real_order_number_appears(self, locator, timeout=20):
-        wait = WebDriverWait(self.driver, timeout)
         def is_real_number(driver):
-            elements = driver.find_elements(*locator)
+            elements = self.find_elements(locator)
             if not elements:
                 return False
             return elements[0].text.strip() != "9999"
 
-        wait.until(is_real_number) 
-        return self.driver.find_element(*locator).text.strip()
+        self.wait_until(is_real_number, timeout=timeout) 
+        return self.find_element(locator).text.strip()
     
-    @allure.step("Закрытие модального окна с заказом")
+    @allure.step("Закрытие модального окна с заказом (JS‑клик для обхода перекрытия)")
     def close_order_modal_window(self):
-        self._wait_for_element(ConstructorLocators.MODAL_CLOSE_BUTTON)
-        self.click_element(ConstructorLocators.MODAL_CLOSE_BUTTON)
-        self._wait_for_invisibility_of_element_located(ConstructorLocators.ORDER_MODAL_WINDOW)
+        close_btn = self._wait_for_element_to_be_clickable(ConstructorLocators.MODAL_CLOSE_BUTTON)
+        self.js_click(close_btn)
+        self._wait_for_invisibility_of_element_located(ConstructorLocators.ORDER_MODAL_WINDOW, timeout=15)
+
+    @allure.step("Клик по кнопке «Лента заказов» (JS‑клик для обхода перекрытия)")
+    def click_order_list_button(self):
+        btn = self._wait_for_element_to_be_clickable(ConstructorLocators.ORDER_LIST_BUTTON)
+        self.js_click(btn) 

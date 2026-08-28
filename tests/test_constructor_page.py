@@ -35,7 +35,7 @@ class TestMainPage:
     def test_click_order_list_stay_on_order_page(self, driver):
         page = ConstructorPage(driver)
         page.open(ORDER_LIST_URL)
-        page.click_element(ConstructorLocators.ORDER_LIST_BUTTON)
+        page.click_order_list_button()
         assert page.is_on_page(ORDER_LIST_URL)
 
     @allure.title("Клик по ингредиенту открывает модальное окно с деталями")
